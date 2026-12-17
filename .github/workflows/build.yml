@@ -1,4 +1,4 @@
-name: Build Linux
+name: Build Linux AppImage
 
 on:
   workflow_dispatch:
@@ -25,17 +25,21 @@ jobs:
             libxdo-dev \
             libssl-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev
+            librsvg2-dev \
+            libfuse2
 
       - name: Instalar Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Compilar binario release
-        working-directory: src-tauri
-        run: cargo build --release
+      - name: Instalar Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
 
-      - name: Subir ejecutable como artefacto
+      - name: Compilar AppImage
+        working-directory: src-tauri
+        run: cargo tauri build --bundles appimage
+
+      - name: Subir AppImage como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: mi-navegador-linux
-          path: src-tauri/target/release/mi-navegador
+          name: mi-navegador-appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
