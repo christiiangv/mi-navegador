@@ -1,0 +1,9 @@
+{
+  "identifier": "default",
+  "description": "Permisos por defecto para la interfaz y pestañas",
+  "windows": ["main"],
+  "webviews": ["ui-bar", "tab-*"],
+  "permissions": [
+    "core:default"
+  ]
+}

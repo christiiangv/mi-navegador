@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --accent: #6366f1;
+      --bg-top: #07070b;
+      --bg-bar: #0e0e14;
+      --surface: #181822;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    svg { pointer-events: none; }
+    body {
+      background: transparent;
+      color: #f4f4f6;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      height: 40px;
+      background: var(--bg-top);
+      padding: 6px 12px 2px;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      background: transparent;
+      color: #8e8e9e;
+      padding: 0 9px 0 10px;
+      height: 30px;
+      min-width: 120px;
+      max-width: 215px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tab.pinned {
+      min-width: 36px;
+      max-width: 36px;
+      padding: 0;
+      justify-content: center;
+    }
+    .tab.drag-over { border-left: 2px solid var(--accent) !important; background: rgba(255,255,255,0.08); }
+    .tab.sleeping {
+      opacity: 0.58;
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    .tab:hover { background: rgba(255, 255, 255, 0.05); color: #e4e4ec; opacity: 1; }
+    .tab.active {
+      background: linear-gradient(180deg, rgba(34, 34, 48, 0.96) 0%, rgba(22, 22, 32, 0.98) 100%);
+      color: #ffffff;
+      border-color: color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, 0.12));
+      opacity: 1;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 12px color-mix(in srgb, var(--accent) 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .tab.incognito { border-color: rgba(168, 85, 247, 0.25); }
+    .tab.incognito.active { background: #1f172b; border-color: rgba(168, 85, 247, 0.55); }
+
+    .tab-favicon {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #525260;
+      flex-shrink: 0;
+    }
+    .tab.active .tab-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .tab.incognito .tab-dot { background: #a855f7; box-shadow: 0 0 8px #a855f7; }
+
+    .mute-pill {
+      font-size: 11px;
+      padding: 1px 3px;
+      border-radius: 4px;
+      opacity: 0.75;
+    }
+    .mute-pill:hover { background: rgba(255, 255, 255, 0.14); opacity: 1; }
+
+    .tab-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .tab .close {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      color: #717182;
+      font-size: 14px;
+    }
+    .tab .close:hover { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+
+    #new-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: transparent;
+      color: #8e8e9e;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #new-tab:hover { background: var(--surface); border-color: var(--border); color: #ffffff; }
+
+    #tab-ctx-bar {
+      position: absolute;
+      top: 41px;
+      left: 14px;
+      right: 14px;
+      height: 44px;
+      background: #171722;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 60;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+    #tab-ctx-bar.open { display: flex; }
+    .ctx-title { font-size: 12px; color: #a1a1b5; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ctx-actions { display: flex; align-items: center; gap: 6px; }
+    .ctx-btn {
+      background: #232332;
+      color: #f4f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .ctx-btn:hover { background: var(--accent); border-color: var(--accent); }
+    .ctx-close { background: transparent; border: none; color: #8e8e9e; font-size: 16px; cursor: pointer; padding: 0 6px; }
+
+    .nav-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 46px;
+      background: var(--bg-bar);
+      padding: 0 14px;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    #progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      transition: width 0.25s ease, opacity 0.2s ease;
+      opacity: 0;
+      z-index: 10;
+    }
+    #progress-bar.loading { width: 78%; opacity: 1; }
+
+    .nav-group { display: flex; align-items: center; gap: 2px; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      background: transparent;
+      color: #9898a8;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+    .nav-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.14); }
+    @keyframes navSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    #reload.spinning svg { animation: navSpin 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+    .omnibox {
+      flex: 1;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      height: 33px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 8px 0 10px;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .omnibox:focus-within {
+      border-color: var(--accent);
+      background: #20202a;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    .engine-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #d4d4df;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    input {
+      flex: 1;
+      background: transparent;
+      color: #f4f4f6;
+      border: none;
+      outline: none;
+      font-size: 13px;
+    }
+    input::placeholder { color: #6c6c7c; }
+
+    .omni-icon-btn {
+      background: transparent;
+      border: none;
+      color: #8e8e9e;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 6px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .omni-icon-btn:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+    #star-btn { font-size: 16px; }
+    #star-btn.saved { color: #fbbf24; }
+
+    .right-actions { display: flex; align-items: center; gap: 6px; }
+
+    .zoom-pill {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 28px;
+      overflow: hidden;
+    }
+    .zoom-pill button {
+      background: transparent;
+      border: none;
+      color: #a1a1b5;
+      font-size: 12px;
+      padding: 0 7px;
+      height: 100%;
+      cursor: pointer;
+    }
+    .zoom-pill button:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+    #zoom-label { font-size: 11px; font-weight: 600; color: #d4d4df; min-width: 38px; text-align: center; }
+
+    .shield {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(16, 185, 129, 0.1);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .top-pill-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      color: #e4e4ec;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .top-pill-btn:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .top-pill-btn.active-toggle {
+      background: color-mix(in srgb, var(--accent) 25%, #1a1a22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    #incognito-btn:hover { background: #7e22ce; border-color: #9333ea; }
+
+    .dl-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 99px;
+      display: none;
+    }
+    .dl-badge.visible { display: inline-block; }
+
+    .bookmarks-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 28px;
+      background: #0d0d12;
+      padding: 0 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .bm-list {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      flex: 1;
+    }
+    .bm-list::-webkit-scrollbar { display: none; }
+    .bm-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: #a1a1b5;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .bm-item:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+    .bm-item img { width: 12px; height: 12px; border-radius: 2px; }
+
+    .bm-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .mini-bar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: #b4b4c6;
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mini-bar-btn:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+
+    /* Desplegable de autocompletado del Omnibox */
+    #omnibox-dropdown {
+      max-width: 760px;
+      width: calc(100% - 280px);
+      margin: 4px auto 0;
+      background: #14141d;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
+    }
+    #omnibox-dropdown.open { display: flex; }
+    .sug-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: #e4e4ec;
+    }
+    .sug-item:hover, .sug-item.selected {
+      background: color-mix(in srgb, var(--accent) 26%, #1f1f2c);
+      color: #ffffff;
+    }
+    .sug-left { display: flex; align-items: center; gap: 8px; overflow: hidden; }
+    .sug-left img { width: 13px; height: 13px; border-radius: 3px; flex-shrink: 0; }
+    .sug-title { font-weight: 500; white-space: nowrap; }
+    .sug-url { font-size: 11.5px; color: #8b8b9e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sug-badge { font-size: 10.5px; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 6px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="tabs-bar" id="tabs-bar">
+    <button id="new-tab" title="Nueva pestaña (Ctrl+T)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+  </div>
+
+  <div id="tab-ctx-bar">
+    <span class="ctx-title" id="ctx-tab-name">Opciones de pestaña</span>
+    <div class="ctx-actions">
+      <button class="ctx-btn" id="ctx-pin">📌 Fijar</button>
+      <button class="ctx-btn" id="ctx-mute">🔇 Silenciar</button>
+      <button class="ctx-btn" id="ctx-dup">⧉ Duplicar</button>
+      <button class="ctx-btn" id="ctx-sleep">💤 Suspender</button>
+      <button class="ctx-btn" id="ctx-close-others">Cerrar otras</button>
+      <button class="ctx-close" id="ctx-dismiss" title="Cerrar menú">×</button>
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <div id="progress-bar"></div>
+    <div class="nav-group">
+      <button class="nav-btn" id="back" title="Atrás (Alt+←)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <button class="nav-btn" id="forward" title="Adelante (Alt+→)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+      <button class="nav-btn" id="reload" title="Recargar (F5)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+      </button>
+      <button class="nav-btn" id="home" title="Inicio">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      </button>
+    </div>
+
+    <div class="omnibox">
+      <span class="engine-badge" id="omni-badge" title="Conexión segura / Buscador Brave">
+        <svg id="omni-icon-search" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <svg id="omni-icon-lock" style="display:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span id="omni-badge-text">Brave</span>
+      </span>
+      <input type="text" id="url-bar" autocomplete="off" placeholder="Buscar con Brave o escribir URL (Ctrl+L)...">
+      <button class="omni-icon-btn" id="translate-btn" title="Traducir página al español">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>
+      </button>
+      <button class="omni-icon-btn" id="find-btn" title="Buscar en la página (Ctrl+F)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="omni-icon-btn" id="star-btn" title="Añadir o quitar de marcadores">☆</button>
+    </div>
+
+    <div class="right-actions">
+      <div class="zoom-pill" title="Zoom de esta pestaña">
+        <button id="zoom-out">−</button>
+        <button id="zoom-label" title="Restablecer 100%">100%</button>
+        <button id="zoom-in">+</button>
+      </div>
+
+      <div class="shield" title="Escudo Brave: Anuncios, popups y rastreadores bloqueados" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.08)); border: 1px solid rgba(52, 211, 153, 0.32); color: #34d399; padding: 3px 9px; border-radius: 999px; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; box-shadow: 0 0 12px rgba(16, 185, 129, 0.14);">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="rgba(52, 211, 153, 0.2)" stroke="#34d399" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <span id="shield-count">0</span>
+      </div>
+
+      <button class="top-pill-btn" id="pip-btn" title="Vídeo flotante (Picture-in-Picture)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor"/></svg>
+        <span>PiP</span>
+      </button>
+      <button class="top-pill-btn" id="dark-btn" title="Forzar Modo Oscuro en páginas web">🌙</button>
+
+      <button class="top-pill-btn" id="downloads-btn" title="Gestor de descargas (Ctrl+J)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="dl-badge" id="dl-badge">0</span>
+      </button>
+
+      <button class="top-pill-btn" id="incognito-btn" title="Nueva pestaña incógnito (Ctrl+Shift+N)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        <span>Incógnito</span>
+      </button>
+
+      <button class="top-pill-btn" id="settings-btn" title="Configurar y personalizar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>Ajustes</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="bookmarks-bar">
+    <div class="bm-list" id="bookmarks-list"></div>
+    <div class="bm-actions">
+      <button class="mini-bar-btn" id="reopen-btn" title="Reabrir última pestaña cerrada (Ctrl+Shift+T)">↺ Reabrir</button>
+      <button class="mini-bar-btn" id="fullscreen-btn" title="Pantalla completa (F11)">⛶</button>
+      <button class="mini-bar-btn" id="history-btn" title="Ver historial de navegación (Ctrl+H)">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Historial
+      </button>
+    </div>
+  </div>
+
+  <div id="omnibox-dropdown"></div>
+
+  <script>
+    const urlBar = document.getElementById('url-bar');
+    const tabsBar = document.getElementById('tabs-bar');
+    const newTabBtn = document.getElementById('new-tab');
+    const shieldCountEl = document.getElementById('shield-count');
+    const starBtn = document.getElementById('star-btn');
+    const bmList = document.getElementById('bookmarks-list');
+    const progressBar = document.getElementById('progress-bar');
+    const zoomLabel = document.getElementById('zoom-label');
+    const dlBadge = document.getElementById('dl-badge');
+    const darkBtn = document.getElementById('dark-btn');
+    const ctxBar = document.getElementById('tab-ctx-bar');
+    const dropdown = document.getElementById('omnibox-dropdown');
+
+    let currentActiveTab = null;
+    let savedBookmarks = [];
+    let draggedTabId = null;
+    let ctxTargetTab = null;
+    let suggestions = [];
+    let selectedSugIdx = -1;
+
+    window.setLoading = function(isLoading) {
+      if (isLoading) {
+        progressBar.classList.add('loading');
+      } else {
+        progressBar.style.width = '100%';
+        setTimeout(() => {
+          progressBar.classList.remove('loading');
+          progressBar.style.width = '0%';
+        }, 220);
+      }
+    };
+
+    function getHostFromUrl(urlStr) {
+      try {
+        if (!urlStr || !urlStr.startsWith('http')) return null;
+        return new URL(urlStr).hostname;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function hideSuggestions() {
+      if (!dropdown.classList.contains('open')) return;
+      dropdown.classList.remove('open');
+      dropdown.innerHTML = '';
+      suggestions = [];
+      selectedSugIdx = -1;
+      if (window.__TAURI__?.core) {
+        await window.__TAURI__.core.invoke('set_ui_bar_height', { height: 114.0 });
+      }
+    }
+
+    async function showSuggestions(items) {
+      suggestions = items;
+      selectedSugIdx = -1;
+      if (!items.length) {
+        await hideSuggestions();
+        return;
+      }
+      dropdown.innerHTML = '';
+      items.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'sug-item';
+        const isSearch = item.kind === 'search';
+        const host = !isSearch ? getHostFromUrl(item.url) : null;
+        const iconHtml = isSearch
+          ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2.3" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`
+          : (host ? `<img src="https://icons.duckduckgo.com/ip3/${host}.ico" onerror="this.style.display='none'">` : '');
+        const badgeLabel = item.kind === 'bookmark' ? '★ Marcador' : (item.kind === 'history' ? '🕒 Historial' : 'Brave');
+        const subUrl = isSearch ? '' : `<span class="sug-url">— ${item.url}</span>`;
+        row.innerHTML = `
+          <div class="sug-left">
+            ${iconHtml}
+            <span class="sug-title">${item.title}</span>
+            ${subUrl}
+          </div>
+          <span class="sug-badge">${badgeLabel}</span>
+        `;
+        row.onmousedown = async (e) => {
+          e.preventDefault();
+          await hideSuggestions();
+          window.__TAURI__.core.invoke('navigate', { input: item.url });
+          urlBar.blur();
+        };
+        dropdown.appendChild(row);
+      });
+      dropdown.classList.add('open');
+      const totalHeight = 114.0 + Math.min(items.length * 36 + 18, 280);
+      await window.__TAURI__.core.invoke('set_ui_bar_height', { height: totalHeight });
+    }
+
+    function openCtxMenu(tab) {
+      ctxTargetTab = tab;
+      document.getElementById('ctx-tab-name').textContent = tab.title;
+      document.getElementById('ctx-pin').textContent = tab.pinned ? '📌 Desfijar' : '📌 Fijar';
+      document.getElementById('ctx-mute').textContent = tab.muted ? '🔊 Activar sonido' : '🔇 Silenciar';
+      document.getElementById('ctx-sleep').style.display =
+        (tab.id === currentActiveTab?.id || tab.pinned || tab.sleeping) ? 'none' : 'inline-block';
+      ctxBar.classList.add('open');
+    }
+
+    function closeCtxMenu() {
+      ctxBar.classList.remove('open');
+      ctxTargetTab = null;
+    }
+
+    function renderBookmarks() {
+      bmList.innerHTML = '';
+      savedBookmarks.forEach(bm => {
+        const btn = document.createElement('button');
+        btn.className = 'bm-item';
+        btn.title = bm.url;
+        const host = getHostFromUrl(bm.url);
+        if (host) {
+          const img = document.createElement('img');
+          img.src = `https://icons.duckduckgo.com/ip3/${host}.ico`;
+          img.onerror = () => { img.style.display = 'none'; };
+          btn.appendChild(img);
+        }
+        const txt = document.createElement('span');
+        txt.textContent = bm.name;
+        btn.appendChild(txt);
+        btn.onclick = () => {
+          window.__TAURI__.core.invoke('navigate', { input: bm.url });
+        };
+        bmList.appendChild(btn);
+      });
+      updateStarState();
+    }
+
+    function updateStarState() {
+      if (!currentActiveTab || !currentActiveTab.url.startsWith('http')) {
+        starBtn.textContent = '☆';
+        starBtn.classList.remove('saved');
+        return;
+      }
+      const exists = savedBookmarks.some(b => b.url === currentActiveTab.url);
+      starBtn.textContent = exists ? '★' : '☆';
+      starBtn.classList.toggle('saved', exists);
+    }
+
+    window.applyBarPreferences = async function() {
+      if (!window.__TAURI__ || !window.__TAURI__.core) return;
+      const cfg = await window.__TAURI__.core.invoke('get_config');
+      if (cfg.accent) document.documentElement.style.setProperty('--accent', cfg.accent);
+      darkBtn.classList.toggle('active-toggle', !!cfg.force_dark);
+      savedBookmarks = cfg.bookmarks || [];
+      renderBookmarks();
+    };
+
+    window.syncState = function(payload) {
+      if (!payload || !payload.tabs) return;
+      document.querySelectorAll('.tab').forEach(el => el.remove());
+
+      darkBtn.classList.toggle('active-toggle', !!payload.force_dark);
+
+      if (typeof payload.downloads_count === 'number' && payload.downloads_count > 0) {
+        dlBadge.textContent = payload.downloads_count;
+        dlBadge.classList.add('visible');
+      } else {
+        dlBadge.classList.remove('visible');
+      }
+
+      payload.tabs.forEach(t => {
+        const el = document.createElement('div');
+        el.className = 'tab'
+          + (t.id === payload.active_id ? ' active' : '')
+          + (t.incognito ? ' incognito' : '')
+          + (t.pinned ? ' pinned' : '')
+          + (t.sleeping ? ' sleeping' : '');
+        el.title = t.sleeping ? `${t.title} (Suspendida - Clic para reactivar)` : t.title;
+
+        const host = getHostFromUrl(t.url);
+        const dot = document.createElement('span');
+        dot.className = 'tab-dot';
+
+        if (host && !t.incognito) {
+          const fav = document.createElement('img');
+          fav.className = 'tab-favicon';
+          fav.src = `https://icons.duckduckgo.com/ip3/${host}.ico`;
+          fav.onerror = () => { fav.replaceWith(dot); };
+          el.appendChild(fav);
+        } else {
+          el.appendChild(dot);
+        }
+
+        if (!t.pinned) {
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'tab-title';
+          const prefix = t.incognito ? '🕶 ' : (t.sleeping ? '💤 ' : '');
+          titleSpan.textContent = prefix + t.title;
+          el.appendChild(titleSpan);
+
+          if (t.muted) {
+            const muteIcon = document.createElement('span');
+            muteIcon.className = 'mute-pill';
+            muteIcon.textContent = '🔇';
+            muteIcon.title = 'Activar sonido';
+            muteIcon.onclick = async (e) => {
+              e.stopPropagation();
+              window.syncState(await window.__TAURI__.core.invoke('toggle_mute_tab', { id: t.id }));
+            };
+            el.appendChild(muteIcon);
+          }
+
+          if (payload.tabs.length > 1) {
+            const closeSpan = document.createElement('span');
+            closeSpan.className = 'close';
+            closeSpan.textContent = '×';
+            closeSpan.onclick = async (e) => {
+              e.stopPropagation();
+              const updated = await window.__TAURI__.core.invoke('close_tab', { id: t.id });
+              window.syncState(updated);
+            };
+            el.appendChild(closeSpan);
+          }
+        }
+
+        el.draggable = true;
+        el.ondragstart = (e) => {
+          draggedTabId = t.id;
+          e.dataTransfer.effectAllowed = 'move';
+        };
+        el.ondragover = (e) => {
+          e.preventDefault();
+          if (draggedTabId && draggedTabId !== t.id) {
+            el.classList.add('drag-over');
+          }
+        };
+        el.ondragleave = () => {
+          el.classList.remove('drag-over');
+        };
+        el.ondrop = async (e) => {
+          e.preventDefault();
+          el.classList.remove('drag-over');
+          if (draggedTabId && draggedTabId !== t.id) {
+            const updated = await window.__TAURI__.core.invoke('reorder_tabs', {
+              fromId: draggedTabId,
+              toId: t.id
+            });
+            draggedTabId = null;
+            window.syncState(updated);
+          }
+        };
+
+        el.onclick = async () => {
+          closeCtxMenu();
+          const updated = await window.__TAURI__.core.invoke('switch_tab', { id: t.id });
+          window.syncState(updated);
+        };
+
+        el.onauxclick = async (e) => {
+          if (e.button === 1 && !t.pinned) {
+            e.preventDefault();
+            e.stopPropagation();
+            const updated = await window.__TAURI__.core.invoke('close_tab', { id: t.id });
+            window.syncState(updated);
+          }
+        };
+
+        el.oncontextmenu = (e) => {
+          e.preventDefault();
+          openCtxMenu(t);
+        };
+
+        tabsBar.insertBefore(el, newTabBtn);
+      });
+
+      const activeEl = tabsBar.querySelector('.tab.active');
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+
+      currentActiveTab = payload.tabs.find(t => t.id === payload.active_id) || null;
+      if (currentActiveTab) {
+        const isLocal = currentActiveTab.url.includes('.html');
+        const isHttps = currentActiveTab.url.startsWith('https://');
+        const searchIco = document.getElementById('omni-icon-search');
+        const lockIco = document.getElementById('omni-icon-lock');
+        const badgeTxt = document.getElementById('omni-badge-text');
+        if (searchIco && lockIco && badgeTxt) {
+          searchIco.style.display = isHttps ? 'none' : 'block';
+          lockIco.style.display = isHttps ? 'block' : 'none';
+          badgeTxt.textContent = isHttps ? 'HTTPS' : 'Brave';
+          badgeTxt.style.color = isHttps ? '#34d399' : '#a5b4fc';
+        }
+        if (document.activeElement !== urlBar) {
+          urlBar.value = isLocal ? '' : currentActiveTab.url;
+        }
+        zoomLabel.textContent = Math.round((currentActiveTab.zoom || 1.0) * 100) + '%';
+      }
+      updateStarState();
+    };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const inv = window.__TAURI__.core.invoke;
+      await window.applyBarPreferences();
+
+      const initial = await inv('get_initial_state');
+      window.syncState(initial);
+
+      setInterval(async () => {
+        const count = await inv('get_blocked_count');
+        shieldCountEl.textContent = count;
+      }, 1500);
+
+      newTabBtn.addEventListener('click', async () => window.syncState(await inv('create_tab')));
+      document.getElementById('incognito-btn').onclick = async () => window.syncState(await inv('create_incognito_tab'));
+      const reloadBtn = document.getElementById('reload');
+      document.getElementById('back').onclick = () => {
+        window.setLoading(true);
+        inv('go_back');
+      };
+      document.getElementById('forward').onclick = () => {
+        window.setLoading(true);
+        inv('go_forward');
+      };
+      reloadBtn.onclick = () => {
+        window.setLoading(true);
+        reloadBtn.classList.remove('spinning');
+        void reloadBtn.offsetWidth;
+        reloadBtn.classList.add('spinning');
+        inv('reload');
+      };
+      document.getElementById('home').onclick = async () => window.syncState(await inv('go_home'));
+      document.getElementById('settings-btn').onclick = async () => window.syncState(await inv('open_settings'));
+      document.getElementById('history-btn').onclick = async () => window.syncState(await inv('open_history'));
+      document.getElementById('downloads-btn').onclick = async () => window.syncState(await inv('open_downloads'));
+      document.getElementById('find-btn').onclick = () => inv('trigger_find_in_page');
+      document.getElementById('pip-btn').onclick = () => inv('toggle_pip');
+      document.getElementById('translate-btn').onclick = () => inv('translate_current_page');
+      document.getElementById('reopen-btn').onclick = () => inv('reopen_closed_tab');
+      document.getElementById('fullscreen-btn').onclick = () => inv('toggle_fullscreen');
+      darkBtn.onclick = async () => window.syncState(await inv('toggle_force_dark'));
+
+      document.getElementById('ctx-dismiss').onclick = closeCtxMenu;
+      document.getElementById('ctx-pin').onclick = async () => {
+        if (!ctxTargetTab) return;
+        const id = ctxTargetTab.id;
+        closeCtxMenu();
+        window.syncState(await inv('toggle_pin_tab', { id }));
+      };
+      document.getElementById('ctx-mute').onclick = async () => {
+        if (!ctxTargetTab) return;
+        const id = ctxTargetTab.id;
+        closeCtxMenu();
+        window.syncState(await inv('toggle_mute_tab', { id }));
+      };
+      document.getElementById('ctx-dup').onclick = async () => {
+        if (!ctxTargetTab) return;
+        const id = ctxTargetTab.id;
+        closeCtxMenu();
+        window.syncState(await inv('duplicate_tab', { id }));
+      };
+      document.getElementById('ctx-sleep').onclick = async () => {
+        if (!ctxTargetTab) return;
+        const id = ctxTargetTab.id;
+        closeCtxMenu();
+        window.syncState(await inv('sleep_tab', { id }));
+      };
+      document.getElementById('ctx-close-others').onclick = async () => {
+        if (!ctxTargetTab) return;
+        const keepId = ctxTargetTab.id;
+        closeCtxMenu();
+        window.syncState(await inv('close_other_tabs', { keepId }));
+      };
+
+      starBtn.onclick = async () => {
+        if (!currentActiveTab || !currentActiveTab.url.startsWith('http')) return;
+        const cfg = await inv('toggle_bookmark', {
+          name: currentActiveTab.title,
+          url: currentActiveTab.url
+        });
+        savedBookmarks = cfg.bookmarks || [];
+        renderBookmarks();
+      };
+
+      document.getElementById('zoom-out').onclick = async () => {
+        window.syncState(await inv('change_zoom', { delta: -0.1 }));
+      };
+      document.getElementById('zoom-in').onclick = async () => {
+        window.syncState(await inv('change_zoom', { delta: 0.1 }));
+      };
+      zoomLabel.onclick = async () => {
+        window.syncState(await inv('change_zoom', { delta: 0.0 }));
+      };
+
+      window.addEventListener('keydown', async (e) => {
+        const key = e.key.toLowerCase();
+        if (e.altKey && e.key === 'ArrowLeft') {
+          e.preventDefault();
+          inv('go_back');
+        } else if (e.altKey && e.key === 'ArrowRight') {
+          e.preventDefault();
+          inv('go_forward');
+        } else if (e.ctrlKey && e.key === 'Tab') {
+          e.preventDefault();
+          window.syncState(await inv('cycle_tab', { dir: e.shiftKey ? -1 : 1 }));
+        } else if (e.ctrlKey && !e.shiftKey && !e.altKey && key >= '1' && key <= '9') {
+          e.preventDefault();
+          window.syncState(await inv('switch_tab_index', { index: parseInt(key, 10) - 1 }));
+        } else if (e.ctrlKey && e.shiftKey && key === 't') {
+          e.preventDefault();
+          await inv('reopen_closed_tab');
+        } else if (e.ctrlKey && e.shiftKey && key === 'n') {
+          e.preventDefault();
+          window.syncState(await inv('create_incognito_tab'));
+        } else if (e.ctrlKey && key === 't') {
+          e.preventDefault();
+          window.syncState(await inv('create_tab'));
+        } else if (e.ctrlKey && key === 'w') {
+          e.preventDefault();
+          await inv('shortcut_close_tab');
+        } else if (e.ctrlKey && key === 'l') {
+          e.preventDefault();
+          urlBar.focus();
+          urlBar.select();
+        } else if (e.ctrlKey && key === 'h') {
+          e.preventDefault();
+          window.syncState(await inv('open_history'));
+        } else if (e.ctrlKey && key === 'j') {
+          e.preventDefault();
+          window.syncState(await inv('open_downloads'));
+        } else if (e.ctrlKey && key === 'f') {
+          e.preventDefault();
+          await inv('trigger_find_in_page');
+        } else if (e.key === 'F11') {
+          e.preventDefault();
+          await inv('toggle_fullscreen');
+        } else if ((e.ctrlKey && key === 'r') || e.key === 'F5') {
+          e.preventDefault();
+          inv('reload');
+        }
+      });
+
+      let omniDebounce = null;
+      let lastInputType = '';
+      urlBar.addEventListener('beforeinput', (e) => {
+        lastInputType = e.inputType || '';
+      });
+
+      urlBar.addEventListener('input', () => {
+        clearTimeout(omniDebounce);
+        const rawTyped = urlBar.value;
+        const val = rawTyped.trim();
+        if (!val) {
+          hideSuggestions();
+          return;
+        }
+        const isDeleting = lastInputType.startsWith('delete');
+        const cursorAtEnd = urlBar.selectionStart === rawTyped.length && urlBar.selectionEnd === rawTyped.length;
+
+        omniDebounce = setTimeout(async () => {
+          const items = await inv('get_omnibox_suggestions', { query: val });
+          if (document.activeElement !== urlBar) return;
+
+          // Autocompletado inline de URL (ej. "you" -> "you[tube.com]")
+          const inlineDomain = items[0]?.inline_domain;
+          if (!isDeleting && cursorAtEnd && inlineDomain && urlBar.value.trim().toLowerCase() === val.toLowerCase()) {
+            const lowerVal = val.toLowerCase();
+            if (inlineDomain.startsWith(lowerVal) && inlineDomain.length > lowerVal.length) {
+              urlBar.value = inlineDomain;
+              urlBar.setSelectionRange(lowerVal.length, inlineDomain.length);
+            }
+          }
+          await showSuggestions(items);
+        }, 120);
+      });
+
+      urlBar.addEventListener('keydown', async (e) => {
+        if (suggestions.length > 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          e.preventDefault();
+          const dir = e.key === 'ArrowDown' ? 1 : -1;
+          selectedSugIdx = (selectedSugIdx + dir + suggestions.length) % suggestions.length;
+          document.querySelectorAll('.sug-item').forEach((el, idx) => {
+            el.classList.toggle('selected', idx === selectedSugIdx);
+          });
+          const picked = suggestions[selectedSugIdx];
+          urlBar.value = picked.kind === 'search' ? picked.title : picked.url;
+          return;
+        }
+        if (e.key === 'Escape') {
+          await hideSuggestions();
+          if (currentActiveTab) {
+            urlBar.value = currentActiveTab.url.includes('.html') ? '' : currentActiveTab.url;
+          }
+          urlBar.blur();
+          return;
+        }
+        if (e.key === 'Enter') {
+          const target = selectedSugIdx >= 0 ? suggestions[selectedSugIdx].url : urlBar.value;
+          await hideSuggestions();
+          inv('navigate', { input: target });
+          urlBar.blur();
+        }
+      });
+      urlBar.addEventListener('focus', () => urlBar.select());
+      urlBar.addEventListener('blur', () => setTimeout(hideSuggestions, 120));
+    });
+  </script>
+</body>
+</html>

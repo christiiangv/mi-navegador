@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --accent: #6366f1;
+      --overlay-opacity: 0.4;
+      --bg-blur: 0px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07070b;
+      color: #f4f4f6;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #bg-media {
+      position: fixed;
+      inset: -24px;
+      width: calc(100% + 48px);
+      height: calc(100% + 48px);
+      object-fit: cover;
+      z-index: 0;
+      filter: blur(var(--bg-blur));
+      display: none;
+    }
+    #bg-overlay {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 15%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 55%),
+        radial-gradient(circle at 50% 25%, rgba(14, 14, 24, var(--overlay-opacity)) 0%, rgba(7, 7, 11, calc(var(--overlay-opacity) + 0.42)) 100%);
+      z-index: 1;
+    }
+
+    .top-pills {
+      position: fixed;
+      top: 22px;
+      right: 26px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .restore-pill {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      background: rgba(22, 22, 34, 0.78);
+      backdrop-filter: blur(18px);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, rgba(255,255,255,0.12));
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      font-size: 12px;
+      font-weight: 500;
+      color: #e0e7ff;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .restore-pill:hover {
+      background: color-mix(in srgb, var(--accent) 26%, rgba(22, 22, 34, 0.92));
+      transform: translateY(-1px);
+    }
+
+    .shield-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(16, 18, 26, 0.72);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      font-size: 12px;
+      color: #d1fae5;
+    }
+    .shield-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+    }
+    .shield-banner strong {
+      color: #34d399;
+      font-weight: 700;
+    }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 650px;
+      padding: 24px;
+      animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .clock {
+      font-size: 80px;
+      font-weight: 200;
+      letter-spacing: -3px;
+      background: linear-gradient(180deg, #ffffff 25%, rgba(255, 255, 255, 0.72) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+      filter: drop-shadow(0 10px 28px rgba(0,0,0,0.5));
+      margin-bottom: 8px;
+    }
+    .date-line {
+      font-size: 13px;
+      font-weight: 500;
+      color: #9ca3af;
+      text-transform: capitalize;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+    .greeting {
+      font-size: 15px;
+      font-weight: 500;
+      color: #c7c7da;
+      letter-spacing: 0.4px;
+      margin-bottom: 32px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.65);
+    }
+
+    .search-wrap {
+      position: relative;
+      width: 100%;
+      margin-bottom: 36px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      background: rgba(18, 18, 27, 0.78);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 18px;
+      padding: 7px 18px;
+      box-shadow: 0 22px 45px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .search-box:focus-within {
+      border-color: var(--accent);
+      background: rgba(24, 24, 36, 0.94);
+      transform: translateY(-1px);
+      box-shadow: 0 24px 50px color-mix(in srgb, var(--accent) 28%, transparent), 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 15px;
+      outline: none;
+      padding: 11px 4px;
+    }
+
+    #home-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: rgba(18, 18, 28, 0.96);
+      backdrop-filter: blur(24px);
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, rgba(255,255,255,0.12));
+      border-radius: 16px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.72);
+      z-index: 20;
+    }
+    #home-dropdown.open { display: flex; }
+
+    .hsug-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13.5px;
+      color: #e4e4ec;
+      transition: background 0.14s ease;
+    }
+    .hsug-item:hover, .hsug-item.selected {
+      background: color-mix(in srgb, var(--accent) 28%, #222232);
+      color: #ffffff;
+    }
+    .hsug-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .hsug-left img {
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .hsug-title {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hsug-badge {
+      font-size: 11px;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(20, 20, 30, 0.66);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 18px 12px;
+      text-align: center;
+      text-decoration: none;
+      color: #f4f4f6;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.05);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .card-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .card-icon img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+    }
+    .card:hover {
+      background: rgba(30, 30, 44, 0.92);
+      border-color: color-mix(in srgb, var(--accent) 70%, white 10%);
+      transform: translateY(-4px);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.42), 0 0 18px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+  </style>
+</head>
+<body>
+  <img id="bg-media" alt="">
+  <div id="bg-overlay"></div>
+
+  <div class="top-pills">
+    <button class="restore-pill" id="restore-session-btn" title="Recuperar las pestañas de la sesión anterior">
+      ↺ Restaurar sesión anterior
+    </button>
+    <div class="shield-banner" title="Escudo anti-anuncios, popunders y rastreadores activo">
+      <span class="shield-dot"></span>
+      <span>Escudo Brave Activo · <strong id="home-blocked-num">0</strong> bloqueados</span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="clock" id="clock">00:00</div>
+    <div class="date-line" id="date-line"></div>
+    <div class="greeting" id="greeting-text">Inicio</div>
+
+    <div class="search-wrap">
+      <form class="search-box" onsubmit="event.preventDefault(); go();">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8e8ea8" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="q" autocomplete="off" placeholder="Buscar con Brave Search o escribir URL..." autofocus>
+      </form>
+      <div id="home-dropdown"></div>
+    </div>
+
+    <div class="shortcuts" id="shortcuts-grid"></div>
+  </div>
+
+  <script>
+    let cachedCfg = {
+      accent: '#6366f1',
+      greeting: 'Inicio',
+      opacity: 0.4,
+      blur: 0,
+      links: [
+        { name: 'Brave Search', url: 'https://search.brave.com' },
+        { name: 'Wikipedia', url: 'https://es.wikipedia.org' },
+        { name: 'GitHub', url: 'https://github.com' },
+        { name: 'YouTube', url: 'https://www.youtube.com' }
+      ]
+    };
+
+    let homeSuggestions = [];
+    let homeSelectedIdx = -1;
+
+    async function refreshShieldCount() {
+      if (window.__TAURI__?.core) {
+        try {
+          const blocked = await window.__TAURI__.core.invoke('get_blocked_count');
+          document.getElementById('home-blocked-num').textContent = blocked;
+        } catch (e) {}
+      }
+    }
+
+    window.applyCustomTheme = async function() {
+      if (window.__TAURI__ && window.__TAURI__.core) {
+        try {
+          cachedCfg = await window.__TAURI__.core.invoke('get_config');
+          await refreshShieldCount();
+          const hasPrev = await window.__TAURI__.core.invoke('has_last_session');
+          const restoreBtn = document.getElementById('restore-session-btn');
+          if (restoreBtn) {
+            restoreBtn.style.display = hasPrev ? 'flex' : 'none';
+          }
+        } catch (e) {}
+      }
+
+      const accent = cachedCfg.accent || '#6366f1';
+      document.documentElement.style.setProperty('--accent', accent);
+      document.documentElement.style.setProperty('--overlay-opacity', cachedCfg.opacity ?? 0.4);
+      document.documentElement.style.setProperty('--bg-blur', (cachedCfg.blur ?? 0) + 'px');
+
+      const bgImg = document.getElementById('bg-media');
+      if (cachedCfg.bg_data) {
+        bgImg.src = cachedCfg.bg_data;
+        bgImg.style.display = 'block';
+      } else {
+        bgImg.style.display = 'none';
+      }
+
+      const greetEl = document.getElementById('greeting-text');
+      const customGreet = (cachedCfg.greeting || '').trim();
+      greetEl.textContent = customGreet || 'Inicio';
+
+      const links = cachedCfg.links || [];
+      const grid = document.getElementById('shortcuts-grid');
+      grid.innerHTML = '';
+      links.forEach(l => {
+        const a = document.createElement('a');
+        a.className = 'card';
+        a.href = l.url;
+        let domain = '';
+        try { domain = new URL(l.url).hostname; } catch (e) {}
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'card-icon';
+        if (domain) {
+          const img = document.createElement('img');
+          img.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(domain);
+          img.onerror = () => { iconWrap.textContent = (l.name || 'W')[0].toUpperCase(); };
+          iconWrap.appendChild(img);
+        } else {
+          iconWrap.textContent = (l.name || 'W')[0].toUpperCase();
+        }
+        const label = document.createElement('span');
+        label.textContent = l.name;
+        a.appendChild(iconWrap);
+        a.appendChild(label);
+        grid.appendChild(a);
+      });
+    };
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent =
+        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('date-line').textContent =
+        now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+    setInterval(refreshShieldCount, 2000);
+
+    function go(overrideTarget) {
+      const raw = overrideTarget || document.getElementById('q').value.trim();
+      if (!raw) return;
+      if (raw.startsWith('http://') || raw.startsWith('https://')) {
+        window.location.href = raw.replace('http://', 'https://');
+      } else if (raw.includes('.') && !raw.includes(' ')) {
+        window.location.href = 'https://' + raw;
+      } else {
+        window.location.href = 'https://search.brave.com/search?q=' + encodeURIComponent(raw);
+      }
+    }
+
+    function hideHomeDropdown() {
+      const dd = document.getElementById('home-dropdown');
+      dd.classList.remove('open');
+      dd.innerHTML = '';
+      homeSuggestions = [];
+      homeSelectedIdx = -1;
+    }
+
+    function renderHomeDropdown(items) {
+      const dd = document.getElementById('home-dropdown');
+      homeSuggestions = items;
+      homeSelectedIdx = -1;
+      if (!items.length) {
+        hideHomeDropdown();
+        return;
+      }
+      dd.innerHTML = '';
+      items.slice(0, 6).forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'hsug-item';
+        const isSearch = item.kind === 'search';
+        let host = null;
+        if (!isSearch) {
+          try { host = new URL(item.url).hostname; } catch (e) {}
+        }
+        const iconHtml = isSearch
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2.3" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`
+          : (host ? `<img src="https://icons.duckduckgo.com/ip3/${host}.ico" onerror="this.style.display='none'">` : '');
+        const badgeLabel = item.kind === 'bookmark' ? '★ Marcador' : (item.kind === 'history' ? '🕒 Historial' : 'Brave');
+        row.innerHTML = `
+          <div class="hsug-left">
+            ${iconHtml}
+            <span class="hsug-title">${item.title}</span>
+          </div>
+          <span class="hsug-badge">${badgeLabel}</span>
+        `;
+        row.onmousedown = (e) => {
+          e.preventDefault();
+          hideHomeDropdown();
+          go(item.url);
+        };
+        dd.appendChild(row);
+      });
+      dd.classList.add('open');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      window.applyCustomTheme();
+      const inp = document.getElementById('q');
+      if (inp) setTimeout(() => inp.focus(), 60);
+
+      let homeDebounce = null;
+      let lastInputType = '';
+      inp.addEventListener('beforeinput', (e) => {
+        lastInputType = e.inputType || '';
+      });
+
+      inp.addEventListener('input', () => {
+        clearTimeout(homeDebounce);
+        const rawTyped = inp.value;
+        const val = rawTyped.trim();
+        if (!val) {
+          hideHomeDropdown();
+          return;
+        }
+        const isDeleting = lastInputType.startsWith('delete');
+        const cursorAtEnd = inp.selectionStart === rawTyped.length && inp.selectionEnd === rawTyped.length;
+
+        homeDebounce = setTimeout(async () => {
+          if (!window.__TAURI__?.core) return;
+          const items = await window.__TAURI__.core.invoke('get_omnibox_suggestions', { query: val });
+          if (document.activeElement !== inp) return;
+
+          const inlineDomain = items[0]?.inline_domain;
+          if (!isDeleting && cursorAtEnd && inlineDomain && inp.value.trim().toLowerCase() === val.toLowerCase()) {
+            const lowerVal = val.toLowerCase();
+            if (inlineDomain.startsWith(lowerVal) && inlineDomain.length > lowerVal.length) {
+              inp.value = inlineDomain;
+              inp.setSelectionRange(lowerVal.length, inlineDomain.length);
+            }
+          }
+          renderHomeDropdown(items);
+        }, 120);
+      });
+
+      inp.addEventListener('keydown', (e) => {
+        if (homeSuggestions.length > 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          e.preventDefault();
+          const dir = e.key === 'ArrowDown' ? 1 : -1;
+          const maxLen = Math.min(homeSuggestions.length, 6);
+          homeSelectedIdx = (homeSelectedIdx + dir + maxLen) % maxLen;
+          document.querySelectorAll('.hsug-item').forEach((el, idx) => {
+            el.classList.toggle('selected', idx === homeSelectedIdx);
+          });
+          const picked = homeSuggestions[homeSelectedIdx];
+          inp.value = picked.kind === 'search' ? picked.title : picked.url;
+          return;
+        }
+        if (e.key === 'Escape') {
+          hideHomeDropdown();
+          return;
+        }
+        if (e.key === 'Enter' && homeSelectedIdx >= 0) {
+          e.preventDefault();
+          const target = homeSuggestions[homeSelectedIdx].url;
+          hideHomeDropdown();
+          go(target);
+        }
+      });
+
+      inp.addEventListener('blur', () => setTimeout(hideHomeDropdown, 130));
+
+      const restoreBtn = document.getElementById('restore-session-btn');
+      if (restoreBtn) {
+        restoreBtn.onclick = async () => {
+          if (window.__TAURI__?.core) {
+            restoreBtn.style.display = 'none';
+            await window.__TAURI__.core.invoke('restore_last_session');
+          }
+        };
+      }
+    });
+  </script>
+</body>
+</html>

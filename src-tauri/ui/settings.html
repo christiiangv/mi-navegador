@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --accent: #6366f1;
+      --bg-app: #09090d;
+      --bg-sidebar: #0e0e14;
+      --bg-card: #13131b;
+      --bg-elevated: #1b1b26;
+      --border: rgba(255, 255, 255, 0.07);
+      --text-main: #f4f4f7;
+      --text-muted: #8b8b9e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    svg { pointer-events: none; }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 28px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      padding: 0 12px 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .brand h2 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .brand span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.04); color: var(--text-main); }
+    .nav-item.active {
+      background: var(--bg-elevated);
+      color: #ffffff;
+      border-color: var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .nav-item.active svg { color: var(--accent); }
+
+    .save-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 40px 48px 80px;
+      scroll-behavior: smooth;
+    }
+    .main::-webkit-scrollbar { width: 6px; }
+    .main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 6px; }
+
+    .content-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .section-header { margin-bottom: 14px; }
+    .section-header h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+    .section-header p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .live-preview {
+      position: relative;
+      width: 100%;
+      height: 190px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0b0b10;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #preview-img {
+      position: absolute;
+      inset: -16px;
+      width: calc(100% + 32px);
+      height: calc(100% + 32px);
+      object-fit: cover;
+      display: none;
+    }
+    #preview-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(15,15,24,0.4) 0%, rgba(9,9,13,0.75) 100%);
+    }
+    .preview-ui { position: relative; z-index: 2; text-align: center; pointer-events: none; }
+    .preview-clock { font-size: 36px; font-weight: 200; letter-spacing: -1px; color: #fff; text-shadow: 0 4px 16px rgba(0,0,0,0.6); }
+    .preview-sub { font-size: 12px; color: #d4d4e0; margin-top: 2px; text-shadow: 0 2px 8px rgba(0,0,0,0.7); }
+    .preview-bar {
+      margin-top: 12px;
+      width: 210px;
+      height: 24px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-elevated);
+      color: #d4d4df;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: #252534; color: #ffffff; }
+
+    .btn-danger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.24); }
+
+    .input-field {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .input-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    .sliders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .slider-box {
+      background: var(--bg-elevated);
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .slider-top { display: flex; justify-content: space-between; font-size: 12.5px; color: #d4d4df; margin-bottom: 8px; }
+    .slider-val { color: var(--accent); font-weight: 600; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 5px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .colors-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .color-chip {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .color-chip:hover { transform: translateY(-2px); }
+    .color-chip.selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.35);
+      transform: scale(1.06);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 4px 0;
+    }
+    .setting-info strong { display: block; font-size: 14px; font-weight: 500; }
+    .setting-info span { display: block; font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .divider { height: 1px; background: var(--border); }
+
+    .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: #272734;
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background 0.2s;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .switch input:checked + .switch-slider { background: var(--accent); }
+    .switch input:checked + .switch-slider::before { transform: translateX(20px); }
+
+    .links-list { display: flex; flex-direction: column; gap: 8px; }
+    .link-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+    }
+    .link-meta strong { font-size: 13.5px; margin-right: 10px; }
+    .link-meta span { font-size: 12px; color: var(--text-muted); }
+    .del-link {
+      background: transparent;
+      border: none;
+      color: #8b8b9e;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    .del-link:hover { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .add-link-row { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 8px; }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <h2><span class="brand-dot"></span> Configuración</h2>
+        <span>Personaliza tu navegador</span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-target="sec-appearance">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Apariencia y Fondo
+        </button>
+        <button class="nav-item" data-target="sec-privacy">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Escudo, Datos e Importar
+        </button>
+        <button class="nav-item" data-target="sec-shortcuts">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Accesos Directos
+        </button>
+      </nav>
+    </div>
+
+    <div class="save-pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      <span id="status-text">Cambios sincronizados</span>
+    </div>
+  </aside>
+
+  <main class="main" id="main-scroll">
+    <div class="content-wrap">
+
+      <!-- SECCIÓN 1: APARIENCIA -->
+      <section id="sec-appearance">
+        <div class="section-header">
+          <h3>Apariencia y Pantalla de Inicio</h3>
+          <p>Sube un GIF animado o una foto en alta resolución y ajusta el estilo visual.</p>
+        </div>
+
+        <div class="card">
+          <div class="live-preview">
+            <img id="preview-img" alt="">
+            <div id="preview-overlay"></div>
+            <div class="preview-ui">
+              <div class="preview-clock" id="preview-clock">12:00</div>
+              <div class="preview-sub" id="preview-greeting">Navegador Seguro</div>
+              <div class="preview-bar"></div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <input type="file" id="bg-file" accept="image/gif,image/png,image/jpeg,image/webp" style="display:none">
+            <button class="btn-primary" onclick="document.getElementById('bg-file').click()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Subir GIF o Imagen
+            </button>
+            <button class="btn-ghost" id="clear-bg">Quitar fondo</button>
+          </div>
+
+          <input type="text" id="bg-url" class="input-field" placeholder="O pega el enlace directo de un GIF / imagen y pulsa Enter...">
+
+          <div class="sliders-grid">
+            <div class="slider-box">
+              <div class="slider-top">
+                <span>Oscuridad del fondo</span>
+                <span class="slider-val" id="opacity-val">40%</span>
+              </div>
+              <input type="range" id="cfg-opacity" min="0" max="0.85" step="0.05" value="0.4">
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top">
+                <span>Desenfoque (Blur)</span>
+                <span class="slider-val" id="blur-val">0 px</span>
+              </div>
+              <input type="range" id="cfg-blur" min="0" max="20" step="1" value="0">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Modo Oscuro forzado en todas las webs</strong>
+              <span>Aplica tema oscuro inteligente a páginas antiguas con fondo blanco brillante.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-dark">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div>
+            <div class="slider-top"><span>Color de acento de la interfaz</span></div>
+            <div class="colors-row" id="color-picker">
+              <div class="color-chip" data-color="#6366f1" style="background:#6366f1"></div>
+              <div class="color-chip" data-color="#3b82f6" style="background:#3b82f6"></div>
+              <div class="color-chip" data-color="#10b981" style="background:#10b981"></div>
+              <div class="color-chip" data-color="#8b5cf6" style="background:#8b5cf6"></div>
+              <div class="color-chip" data-color="#f59e0b" style="background:#f59e0b"></div>
+              <div class="color-chip" data-color="#ec4899" style="background:#ec4899"></div>
+              <div class="color-chip" data-color="#ef4444" style="background:#ef4444"></div>
+              <div class="color-chip" data-color="#06b6d4" style="background:#06b6d4"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="slider-top"><span>Título de bienvenida en el inicio</span></div>
+            <input type="text" id="cfg-greeting" class="input-field" placeholder="Ej: Espacio de Christian">
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 2: PRIVACIDAD Y DATOS -->
+      <section id="sec-privacy">
+        <div class="section-header">
+          <h3>Escudo de Privacidad, Importación y Datos</h3>
+          <p>Motor predeterminado: Brave Search. Gestiona tus filtros dinámicos, limpieza de enlaces y datos.</p>
+        </div>
+
+        <div class="card">
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Escudo Anti-Anuncios y Popunders (Modo Sigilo)</strong>
+              <span>Bloquea anuncios en YouTube, Twitch, webs de streaming y rastreadores.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-adblock" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Bloqueador automático de avisos de Cookies</strong>
+              <span>Oculta y rechaza automáticamente los banners de consentimiento de cookies.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-cookies" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Limpiar rastreadores de las URLs</strong>
+              <span>Elimina parámetros de seguimiento (utm_*, fbclid, gclid) antes de cargar enlaces.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-trackers" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Listas de filtros dinámicas en la nube</strong>
+              <span id="filter-status">Cargando reglas activas...</span>
+            </div>
+            <button class="btn-ghost" id="update-filters-btn">Actualizar filtros</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Forzar conexiones cifradas HTTPS</strong>
+              <span>Impide navegar por páginas HTTP inseguras sin cifrado.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-https" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Importar marcadores desde Chrome, Brave o Edge</strong>
+              <span id="import-status">Detecta e importa automáticamente tus favoritos instalados en Windows.</span>
+            </div>
+            <button class="btn-primary" id="import-bm-btn">Importar marcadores</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Limpiar datos de navegación</strong>
+              <span>Elimina caché, cookies, historial y sesión guardada.</span>
+            </div>
+            <button class="btn-danger" id="clear-data-btn">Borrar datos</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 3: ACCESOS DIRECTOS -->
+      <section id="sec-shortcuts">
+        <div class="section-header">
+          <h3>Accesos Directos del Inicio</h3>
+          <p>Añade o elimina tus páginas favoritas para abrirlas en un clic.</p>
+        </div>
+
+        <div class="card">
+          <div class="links-list" id="links-container"></div>
+
+          <div class="divider"></div>
+
+          <div class="add-link-row">
+            <input type="text" id="new-link-name" class="input-field" placeholder="Nombre (ej: YouTube)">
+            <input type="text" id="new-link-url" class="input-field" placeholder="URL (ej: youtube.com)">
+            <button class="btn-primary" id="add-link-btn">Añadir</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    let currentCfg = {
+      accent: '#6366f1',
+      greeting: 'Navegador Seguro',
+      adblock: true,
+      https_only: true,
+      force_dark: false,
+      bg_data: '',
+      opacity: 0.4,
+      blur: 0,
+      links: [],
+      bookmarks: []
+    };
+
+    function updatePreviewClock() {
+      const now = new Date();
+      document.getElementById('preview-clock').textContent =
+        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    updatePreviewClock();
+    setInterval(updatePreviewClock, 1000);
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = document.getElementById(btn.dataset.target);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    async function saveCfg(partial) {
+      currentCfg = { ...currentCfg, ...partial };
+      renderForm();
+      const statusTxt = document.getElementById('status-text');
+      statusTxt.textContent = 'Guardando...';
+      if (window.__TAURI__ && window.__TAURI__.core) {
+        await window.__TAURI__.core.invoke('save_config', { config: currentCfg });
+      }
+      statusTxt.textContent = 'Cambios guardados';
+    }
+
+    function renderForm() {
+      const cfg = currentCfg;
+      const accent = cfg.accent || '#6366f1';
+      document.documentElement.style.setProperty('--accent', accent);
+
+      document.querySelectorAll('.color-chip').forEach(c => {
+        c.classList.toggle('selected', c.dataset.color === accent);
+      });
+
+      const prevImg = document.getElementById('preview-img');
+      const prevOverlay = document.getElementById('preview-overlay');
+      const op = cfg.opacity ?? 0.4;
+      const bl = cfg.blur ?? 0;
+
+      if (cfg.bg_data) {
+        prevImg.src = cfg.bg_data;
+        prevImg.style.display = 'block';
+        prevImg.style.filter = `blur(${bl}px)`;
+      } else {
+        prevImg.style.display = 'none';
+      }
+      prevOverlay.style.background = `radial-gradient(circle, rgba(15,15,24,${op}) 0%, rgba(9,9,13,${Math.min(op + 0.35, 0.95)}) 100%)`;
+
+      document.getElementById('preview-greeting').textContent = cfg.greeting || 'Navegador Seguro';
+      document.getElementById('cfg-greeting').value = cfg.greeting || '';
+      document.getElementById('cfg-opacity').value = op;
+      document.getElementById('opacity-val').textContent = Math.round(op * 100) + '%';
+      document.getElementById('cfg-blur').value = bl;
+      document.getElementById('blur-val').textContent = bl + ' px';
+
+      document.getElementById('cfg-dark').checked = !!cfg.force_dark;
+      document.getElementById('cfg-adblock').checked = cfg.adblock !== false;
+      document.getElementById('cfg-cookies').checked = cfg.block_cookies !== false;
+      document.getElementById('cfg-trackers').checked = cfg.strip_trackers !== false;
+      document.getElementById('cfg-https').checked = cfg.https_only !== false;
+
+      const container = document.getElementById('links-container');
+      container.innerHTML = '';
+      (cfg.links || []).forEach((link, idx) => {
+        const row = document.createElement('div');
+        row.className = 'link-item';
+
+        const meta = document.createElement('div');
+        meta.className = 'link-meta';
+        meta.innerHTML = `<strong>${link.name}</strong><span>${link.url}</span>`;
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'del-link';
+        delBtn.title = 'Eliminar acceso';
+        delBtn.textContent = '×';
+        delBtn.onclick = () => {
+          const nextLinks = cfg.links.filter((_, i) => i !== idx);
+          saveCfg({ links: nextLinks });
+        };
+
+        row.appendChild(meta);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (window.__TAURI__ && window.__TAURI__.core) {
+        try {
+          currentCfg = await window.__TAURI__.core.invoke('get_config');
+        } catch (e) {}
+      }
+      renderForm();
+
+      document.getElementById('bg-file').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => saveCfg({ bg_data: reader.result });
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('bg-url').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.value.trim()) {
+          saveCfg({ bg_data: e.target.value.trim() });
+        }
+      });
+
+      document.getElementById('clear-bg').onclick = () => {
+        document.getElementById('bg-url').value = '';
+        saveCfg({ bg_data: '' });
+      };
+
+      document.getElementById('cfg-opacity').oninput = (e) => saveCfg({ opacity: parseFloat(e.target.value) });
+      document.getElementById('cfg-blur').oninput = (e) => saveCfg({ blur: parseInt(e.target.value) });
+      document.getElementById('cfg-greeting').onchange = (e) => saveCfg({ greeting: e.target.value });
+      document.getElementById('cfg-dark').onchange = (e) => saveCfg({ force_dark: e.target.checked });
+      document.getElementById('cfg-adblock').onchange = (e) => saveCfg({ adblock: e.target.checked });
+      document.getElementById('cfg-cookies').onchange = (e) => saveCfg({ block_cookies: e.target.checked });
+      document.getElementById('cfg-trackers').onchange = (e) => saveCfg({ strip_trackers: e.target.checked });
+      document.getElementById('cfg-https').onchange = (e) => saveCfg({ https_only: e.target.checked });
+
+      if (window.__TAURI__?.core) {
+        window.__TAURI__.core.invoke('get_filter_count').then(cnt => {
+          document.getElementById('filter-status').textContent =
+            cnt > 0 ? `${cnt.toLocaleString()} dominios publicitarios activos en caché.` : 'Sincronizando listas en segundo plano...';
+        });
+      }
+
+      document.getElementById('update-filters-btn').onclick = async () => {
+        const btn = document.getElementById('update-filters-btn');
+        const st = document.getElementById('filter-status');
+        btn.disabled = true;
+        st.textContent = 'Descargando listas Peter Lowe / StevenBlack...';
+        if (window.__TAURI__?.core) {
+          const cnt = await window.__TAURI__.core.invoke('update_filter_lists');
+          st.textContent = `¡Listo! ${cnt.toLocaleString()} dominios bloqueados activos.`;
+        }
+        btn.disabled = false;
+      };
+
+      document.getElementById('import-bm-btn').onclick = async () => {
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          const added = await window.__TAURI__.core.invoke('import_browser_bookmarks');
+          currentCfg = await window.__TAURI__.core.invoke('get_config');
+          document.getElementById('import-status').textContent =
+            added > 0
+              ? `¡Se importaron ${added} marcadores nuevos correctamente!`
+              : 'No se encontraron marcadores nuevos para importar.';
+        }
+      };
+
+      document.getElementById('clear-data-btn').onclick = async () => {
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          await window.__TAURI__.core.invoke('clear_browsing_data');
+          document.getElementById('status-text').textContent = 'Datos borrados';
+        }
+      };
+
+      document.querySelectorAll('.color-chip').forEach(chip => {
+        chip.onclick = () => saveCfg({ accent: chip.dataset.color });
+      });
+
+      document.getElementById('add-link-btn').onclick = () => {
+        const nameInput = document.getElementById('new-link-name');
+        const urlInput = document.getElementById('new-link-url');
+        const name = nameInput.value.trim();
+        let url = urlInput.value.trim();
+        if (!name || !url) return;
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+          url = 'https://' + url;
+        }
+        const nextLinks = [...(currentCfg.links || []), { name, url }];
+        nameInput.value = '';
+        urlInput.value = '';
+        saveCfg({ links: nextLinks });
+      };
+    });
+  </script>
+</body>
+</html>
